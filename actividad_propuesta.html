@@ -101,9 +101,107 @@
         <button type="submit" class="seal">
           <span>Enviar<br>carta</span>
         </button>
+
+        <p class="confirm-msg" id="confirmMsg" role="status" aria-live="polite"></p>
       </form>
     </div>
+
+    <section class="archive" id="archive" hidden>
+      <div class="archive__head">
+        <h2>Cartas recibidas <span id="archiveCount">(0)</span></h2>
+        <button type="button" class="archive__clear" id="clearArchive">Vaciar buzón</button>
+      </div>
+      <ul class="archive__list" id="archiveList"></ul>
+    </section>
   </main>
 
+<script>
+(function () {
+  var STORAGE_KEY = "buzonOpiniones";
+  var form = document.querySelector(".letter");
+  var confirmMsg = document.getElementById("confirmMsg");
+  var archive = document.getElementById("archive");
+  var archiveList = document.getElementById("archiveList");
+  var archiveCount = document.getElementById("archiveCount");
+  var clearBtn = document.getElementById("clearArchive");
+
+  function getEntries() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveEntries(entries) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+  }
+
+  function labelReferencia(v) {
+    return { google: "Buscando en Google", redes: "Redes sociales", amigo: "Un amigo" }[v] || v;
+  }
+  function labelVolver(v) {
+    return { si: "Sí", no: "No", quizas: "Quizás" }[v] || v;
+  }
+
+  function renderEntries() {
+    var entries = getEntries();
+    archiveCount.textContent = "(" + entries.length + ")";
+    archive.hidden = entries.length === 0;
+    archiveList.innerHTML = "";
+
+    entries.slice().reverse().forEach(function (entry) {
+      var li = document.createElement("li");
+      li.className = "archive__item";
+      li.innerHTML =
+        '<div class="archive__item-top">' +
+          '<span class="archive__email">' + entry.email + '</span>' +
+          '<span class="archive__date">' + entry.fecha + '</span>' +
+        '</div>' +
+        (entry.comentarios ? '<p class="archive__comment">“' + entry.comentarios + '”</p>' : '') +
+        '<div class="archive__tags">' +
+          '<span>Vía: ' + labelReferencia(entry.referencia) + '</span>' +
+          '<span>Volvería: ' + labelVolver(entry.volver) + '</span>' +
+          (entry.newsletter ? '<span>Suscrito</span>' : '') +
+        '</div>';
+      archiveList.appendChild(li);
+    });
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+
+    var entry = {
+      fecha: new Date().toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short" }),
+      email: document.getElementById("emailp").value.trim(),
+      telefono: document.getElementById("telp").value.trim(),
+      referencia: document.getElementById("referencia").value,
+      volver: form.querySelector('input[name="volver"]:checked').value,
+      comentarios: document.getElementById("coment").value.trim(),
+      newsletter: document.querySelector('input[name="newsletter"]').checked
+    };
+
+    var entries = getEntries();
+    entries.push(entry);
+    saveEntries(entries);
+    renderEntries();
+
+    confirmMsg.textContent = "✓ Tu carta quedó guardada en este navegador.";
+    form.reset();
+    document.querySelector('input[name="volver"][value="si"]').checked = true;
+
+    setTimeout(function () { confirmMsg.textContent = ""; }, 4000);
+  });
+
+  clearBtn.addEventListener("click", function () {
+    if (confirm("¿Vaciar todas las cartas guardadas en este navegador?")) {
+      localStorage.removeItem(STORAGE_KEY);
+      renderEntries();
+    }
+  });
+
+  renderEntries();
+})();
+</script>
 </body>
 </html>
